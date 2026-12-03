@@ -8,9 +8,15 @@ use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('course.list', ['courses' => Course::all()]);
+        if ($request->user()->role === 'admin') {
+            $courses = Course::all();
+        } else {
+            $courses = $request->user()->courses;
+        }
+
+        return view('course.list', ['courses' => $courses]);
     }
 
     public function create()
@@ -20,36 +26,55 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
-        $course = Course::create($request->validate($this->rules()));
+        $validated = $request->validate($this->rules());
+
+        $course = $request->user()->courses()->create($validated);
 
         return redirect()->route('courses.index')
             ->with('success', "Course {$course->name} created successfully!");
     }
 
-    public function show(Course $course)
+    public function show(Request $request, Course $course)
     {
+        $this->checkOwnership($request, $course);
+
         return view('course.detail', ['course' => $course]);
     }
 
-    public function edit(Course $course)
+    public function edit(Request $request, Course $course)
     {
+        $this->checkOwnership($request, $course);
+
         return view('course.edit', ['course' => $course]);
     }
 
     public function update(Request $request, Course $course)
     {
+        $this->checkOwnership($request, $course);
+
         $course->update($request->validate($this->rules()));
 
         return redirect()->route('courses.show', $course)
             ->with('success', 'Course updated successfully!');
     }
 
-    public function destroy(Course $course)
+    public function destroy(Request $request, Course $course)
     {
+        $this->checkOwnership($request, $course);
+
         $course->delete();
 
         return redirect()->route('courses.index')
             ->with('success', 'Course deleted successfully!');
+    }
+
+    private function checkOwnership(Request $request, Course $course): void
+    {
+        if ($request->user()->role === 'admin') {
+            return;
+        }
+
+        abort_unless($course->user_id === $request->user()->id, 403);
     }
 
     private function rules(): array

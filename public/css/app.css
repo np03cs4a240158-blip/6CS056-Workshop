@@ -29,3 +29,5 @@ th, td { border: 1px solid #cccccc; padding: 8px; text-align: left; }
 .error { color: #c5221f; font-size: 14px; margin: 4px 0 0; }
 
 .inline-form { display: inline; }
+.logout-btn { background: none; border: 0; color: #ffffff; cursor: pointer; font-size: 16px; margin-left: 20px; padding: 0; }
+.logout-btn:hover { text-decoration: underline; }
